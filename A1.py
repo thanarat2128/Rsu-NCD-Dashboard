@@ -10,7 +10,7 @@ from streamlit_pdf_viewer import pdf_viewer
 import joblib
 import time
 
-# กำหนดค่าเริ่มต้นให้กับ Session State (ให้ตรงกับชื่อหน้า "หน้าแรก" พอดี)
+# กำหนดค่าเริ่มต้นให้กับ Session State (ให้ตรงกับชื่อหน้า "หน้าแรก")
 if "current_page" not in st.session_state:
     st.session_state.current_page = "หน้าแรก"
 
@@ -473,7 +473,7 @@ def render_package_dashboard(df_source, package_code, variables_list, cluster_na
         target_risk_group = "กลุ่มโรคเบาหวาน"
         badge_color = "#EF4444"
     else:
-        target_risk_group = "กลุ่มโรคเบาหวาน  + ภาวะไขมันในเลือดสูง"
+        target_risk_group = "กลุ่มโรคเบาหวาน + โรคอ้วน"
         badge_color = "#EC4899"
 
     section_title = f"Top 5 คณะที่มีบุคลากรกลุ่มเสี่ยงสูงสุด: {target_risk_group}"
@@ -938,7 +938,7 @@ def render_package_dashboard(df_source, package_code, variables_list, cluster_na
         section_title = f"Top 5 คณะที่มีบุคลากรกลุ่มเสี่ยงสูงสุด: {target_risk_group}"
         badge_color = "#F59E0B"
     else:
-        target_risk_group = "กลุ่มโรคเบาหวาน  + ภาวะไขมันในเลือดสูง"
+        target_risk_group = "กลุ่มโรคเบาหวาน + โรคอ้วน"
         section_title = f"Top 5 คณะที่มีบุคลากรกลุ่มเสี่ยงสูงสุด: {target_risk_group}"
         badge_color = "#C2410C"
 
