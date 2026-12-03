@@ -71,7 +71,7 @@ package_clusters = {
 
 package_vars = {
     'A': ["BMI", "SBP", "ผลการตรวจน้ำตาลในเลือด FBS", "ผลการตรวจระดับไขมันในเลือด (Cholesterol)", "ALT (SGPT)"],
-    'B': ["Weight", "BMI", "SBP", "ผลการตรวจน้ำตาลในเลือด FBS", "ผลการตรวจระดับไขมันในเลือด (Cholesterol)", "ไขมันเลว LDL-C", "ไขมัน Triglyceride", "ไขมันดี HDL-C", "ALT (SGPT)"]
+    'B': ["BMI", "SBP", "ผลการตรวจน้ำตาลในเลือด FBS", "ผลการตรวจระดับไขมันในเลือด (Cholesterol)", "ไขมันเลว LDL-C", "ไขมัน Triglyceride", "ไขมันดี HDL-C", "ALT (SGPT)"]
 }
 
 # 3. ตัวแปรสี (Color Map) สำหรับ Package A, B และภาพรวมทั้งหมด
@@ -1239,6 +1239,7 @@ if st.session_state.current_page == "หน้าแรก":
     col_left, col_right = st.columns(2, gap="medium")
     
     with col_left:
+        st.markdown(" ", unsafe_allow_html=True)
         st.markdown("""
             <div>
                 <div style='margin-bottom: 8px;'>
@@ -1257,43 +1258,89 @@ if st.session_state.current_page == "หน้าแรก":
             st.warning("ไม่พบไฟล์รูปภาพ cl2.jpg กรุณาตรวจสอบชื่อไฟล์ในโฟลเดอร์")
 
     with col_right:
+        # ตกแต่งปุ่มรับชมวิดีโอให้ขนาดกะทัดรัด ทรงมน และมีสีสันไล่เฉด
         st.markdown("""
-            <div>
-                <div style='margin-bottom: 12px;'>
-                    <h3 style='color: #1A365D; margin: 0; font-size: 18px;'>วิดีโอสาธิตการใช้งาน</h3>
-                </div>
-            </div>
+            <style>
+                div[data-testid="stColumn"] div.stButton > button[key="btn_video_action"],
+                div.st-key-btn_video_action button {
+                    background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%) !important;
+                    color: #FFFFFF !important;
+                    border: none !important;
+                    border-radius: 50px !important;
+                    padding: 4px 16px !important;
+                    min-height: 32px !important;
+                    height: 32px !important;
+                    font-size: 13px !important;
+                    font-weight: 700 !important;
+                    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25) !important;
+                    transition: all 0.2s ease !important;
+                    float: right;
+                }
+                div.st-key-btn_video_action button:hover {
+                    background: linear-gradient(135deg, #1D4ED8 0%, #0284C7 100%) !important;
+                    transform: translateY(-1px);
+                    box-shadow: 0 5px 14px rgba(37, 99, 235, 0.35) !important;
+                }
+                div.st-key-btn_video_close button {
+                    background-color: #F1F5F9 !important;
+                    color: #475569 !important;
+                    border: 1px solid #CBD5E1 !important;
+                    border-radius: 50px !important;
+                    padding: 4px 14px !important;
+                    min-height: 32px !important;
+                    height: 32px !important;
+                    font-size: 13px !important;
+                    font-weight: 600 !important;
+                    float: right;
+                }
+                div.st-key-btn_video_close button:hover {
+                    background-color: #E2E8F0 !important;
+                    color: #1E293B !important;
+                }
+            </style>
         """, unsafe_allow_html=True)
+
+        # แบ่งแถวหัวข้อเป็น 2 ฝั่ง: ซ้าย = หัวข้อ, ขวา = ปุ่มกด
+        title_col, btn_col = st.columns([2, 0.6], vertical_alignment="center")
         
+        with title_col:
+            st.markdown("""
+                <h3 style='color: #1A365D; margin: 0; font-size: 18px; line-height: 1.4;'>วิดีโอสาธิตการใช้งาน</h3>
+            """, unsafe_allow_html=True)
+            
+        with btn_col:
+            if not st.session_state.video_clicked:
+                if st.button("▶ รับชมวิดีโอ", key="btn_video_action"):
+                    st.session_state.video_clicked = True
+                    st.rerun()
+            else:
+                if st.button("✕ ปิดวิดีโอ", key="btn_video_close"):
+                    st.session_state.video_clicked = False
+                    st.rerun()
+
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+
+        # แสดงรูปภาพปก หรือ วิดีโอ Iframe ด้านล่าง
         if not st.session_state.video_clicked:
             try:
                 st.image("cd1.jpg", use_container_width=True)
             except:
                 st.warning("ไม่พบไฟล์รูปภาพ cd1.jpg กรุณาตรวจสอบชื่อไฟล์ในโฟลเดอร์")
-            
-            st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
-            
-            if st.button("คลิกเพื่อรับชมวิดีโอ", key="btn_video_action"):
-                st.session_state.video_clicked = True
-                st.rerun()
         else:
             drive_video_url = "https://drive.google.com/file/d/1rHEsZIQu7u-SD0wgHoB4j-Hm5Vecwomu/preview"
             st.components.v1.iframe(drive_video_url, width=None, height=230, scrolling=False)
             
             st.markdown("""
-                <div style='text-align: left; margin: 8px 0 10px 0;'>
-                    <a href="https://drive.google.com/file/d/1rHEsZIQu7u-SD0wgHoB4j-Hm5Vecwomu/view?usp=sharing" target="_blank" style='color: #2B6CB0; font-size: 13px; font-weight: 700; text-decoration: none;'>
-                        เปิดดูวิดีโอเต็มจอใน Google Drive
+                <div style='text-align: right; margin-top: 6px;'>
+                    <a href="https://drive.google.com/file/d/1rHEsZIQu7u-SD0wgHoB4j-Hm5Vecwomu/view?usp=sharing" target="_blank" style='color: #2B6CB0; font-size: 12.5px; font-weight: 700; text-decoration: none;'>
+                        เปิดดูวิดีโอเต็มจอใน Google Drive ↗
                     </a>
                 </div>
             """, unsafe_allow_html=True)
-            
-            if st.button("ปิดวิดีโอ", key="btn_video_close"):
-                st.session_state.video_clicked = False
-                st.rerun()
 
     st.markdown("<div style='height: 35px;'></div>", unsafe_allow_html=True)
 
+    
     # --- แถวที่ 2: แหล่งข้อมูลอ้างอิง และ ข้อมูลมหาวิทยาลัยรังสิต ---
     bot_col1, bot_col2 = st.columns(2, gap="medium")
     
@@ -1840,8 +1887,18 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
         </style>
     """, unsafe_allow_html=True)
 
-    # ฟังก์ชันคลีนข้อมูลดิบ (Preprocessing Pipeline พร้อมรองรับ คณะ/สังกัด)
+    # ฟังก์ชันแปลงค่าเพศให้เป็นมาตรฐาน 'Male' / 'Female' เสมอ
+    def standardize_gender_series(series):
+        s = series.astype(str).str.strip().str.lower()
+        gender_map = {
+            'male': 'Male', 'm': 'Male', 'ชาย': 'Male', '1': 'Male', '1.0': 'Male',
+            'female': 'Female', 'f': 'Female', 'หญิง': 'Female', '0': 'Female', '0.0': 'Female'
+        }
+        return s.map(gender_map).fillna('ไม่ระบุ')
+
+    # ฟังก์ชันคลีนข้อมูลดิบ (Preprocessing Pipeline พร้อมรองรับ คณะ/สังกัด และมาตรฐานเพศ Male/Female)
     def clean_raw_health_data(df, target_year):
+        df = df.copy()
         df.columns = df.columns.str.strip()
         df['Year'] = target_year
 
@@ -1857,7 +1914,7 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
             df['Age'] = pd.to_numeric(df['Age'], errors='coerce')
 
         if 'Package' not in df.columns and 'Age' in df.columns:
-            df['Package'] = df['Age'].apply(lambda x: 'A' if x < 35 else 'B')
+            df['Package'] = df['Age'].apply(lambda x: 'A' if pd.notna(x) and x < 35 else 'B')
 
         if 'Weight' in df.columns:
             df['Weight'] = pd.to_numeric(df['Weight'], errors='coerce')
@@ -1876,24 +1933,24 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
             height_m = df['Height'] / 100.0
             df['BMI'] = df['Weight'] / (height_m ** 2)
 
+        # จัดการคอลัมน์ Gender ให้เป็น 'Male' / 'Female' เสมอ และเก็บตัวเลขชั่วคราวไว้คำนวณ eGFR
         if 'Gender' in df.columns:
-            gender_temp_str = df['Gender'].astype(str).str.lower().str.strip()
-            gender_str_map = {'ชาย': 1, 'หญิง': 0, 'male': 1, 'female': 0, 'm': 1, 'f': 0}
-            df['Gender_mapped'] = gender_temp_str.map(gender_str_map)
-            df['Gender_numeric'] = pd.to_numeric(df['Gender'], errors='coerce')
-            df['Gender'] = df['Gender_mapped'].fillna(df['Gender_numeric']).fillna(0).astype(int)
-            if 'Gender_mapped' in df.columns:
-                df = df.drop(columns=['Gender_mapped', 'Gender_numeric'])
+            df['Gender'] = standardize_gender_series(df['Gender'])
+            gender_for_egfr = df['Gender'].map({'Male': 1, 'Female': 0}).fillna(0)
+        else:
+            df['Gender'] = 'ไม่ระบุ'
+            gender_for_egfr = pd.Series(0, index=df.index)
 
-        if 'Creatinine' in df.columns and 'Age' in df.columns and 'Gender' in df.columns:
+        if 'Creatinine' in df.columns and 'Age' in df.columns:
             df['Creatinine'] = pd.to_numeric(df['Creatinine'], errors='coerce')
             median_creat = df['Creatinine'].median() if not df['Creatinine'].isnull().all() else 1.0
             df['Creatinine'] = df['Creatinine'].fillna(median_creat)
+            df['_gender_num'] = gender_for_egfr
 
             def calculate_egfr(row):
                 scr = row['Creatinine']
                 age = row['Age']
-                gender = row['Gender']
+                gender = row['_gender_num']
                 if pd.isna(scr) or pd.isna(age) or pd.isna(gender) or scr == 0:
                     return np.nan
                 if gender == 1:
@@ -1904,6 +1961,7 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
                     else: return 144 * (scr/0.7)**(-1.209) * (0.993**age)
 
             df['eGFR'] = df.apply(calculate_egfr, axis=1)
+            df.drop(columns=['_gender_num'], inplace=True)
 
         numeric_cols = [
             'Age', 'Height', 'Weight', 'BMI', 'SBP', 'DBP', 'Pulse',
@@ -2051,6 +2109,8 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
                             master_df = pd.read_csv(master_file_path)
                             if 'คณะ' not in master_df.columns:
                                 master_df['คณะ'] = 'ไม่ระบุ'
+                            if 'Gender' in master_df.columns:
+                                master_df['Gender'] = standardize_gender_series(master_df['Gender'])
                         else:
                             master_df = pd.DataFrame()
                         
@@ -2109,6 +2169,9 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
                             else:
                                 updated_master['คณะ'] = updated_master['คณะ'].fillna('ไม่ระบุ')
 
+                            if 'Gender' in updated_master.columns:
+                                updated_master['Gender'] = standardize_gender_series(updated_master['Gender'])
+
                             updated_master.to_csv(master_file_path, index=False)
                             
                             if hasattr(st, "cache_data"):
@@ -2129,8 +2192,6 @@ elif st.session_state.current_page == "เพิ่มไฟล์สุขภ�
                         st.error(f"เกิดข้อผิดพลาดในการประมวลผลไฟล์: {e}")
             else:
                 st.error("กรุณาเลือกไฟล์ข้อมูลสุขภาพก่อนกดบันทึก")
-
-                
 
 # ==========================================
 # 6. หน้า OverviewPage / DeptPage (Placeholder)
