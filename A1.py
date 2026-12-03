@@ -111,7 +111,7 @@ def get_cluster_subtitle(pkg, name):
         "กลุ่มโรคอ้วน": "(ภาวะไขมันในเลือดสูง)",
         "กลุ่มโรคอ้วนอันตราย + ภาวะตับอักเสบ": "(ภาวะไขมันในเลือดสูง)",
         "กลุ่มโรคเบาหวาน": "(ไขมันในเลือดสูง, น้ำหนักเกินเกณฑ์)",
-        "กลุ่มภาวะไขมันในเลือดสูง + อัตราการกรองของไตลดลง": "(น้ำหนักเกิน)",
+        "กลุ่มภาวะไขมันในเลือดสูง + อัตราการกรองของไตลดลง": "(น้ำหนักเกินเกณฑ์)",
         "กลุ่มความเสี่ยงต่ำ" : " ",
         "กลุ่มภาวะไขมันในเลือดสูง" : " "
     }
@@ -2254,6 +2254,9 @@ elif st.session_state.current_page == "OverviewPage":
         st.warning("⚠️ ไม่พบข้อมูลตามเงื่อนไขตัวกรองที่คุณเลือก")
        
      # ---------------------------------------------------------------------------------------------
+
+
+     
 elif st.session_state.current_page == "DeptPage":
     # 🌟 คำสั่ง JavaScript เลื่อนหน้าจอขึ้นไปด้านบนสุดทันทีเมื่อเปลี่ยนหน้า
     st.components.v1.html("<script>window.parent.scrollTo({top: 0, behavior: 'instant'});</script>", height=0)
@@ -2261,9 +2264,8 @@ elif st.session_state.current_page == "DeptPage":
   
     st.markdown("""
         <style>
-        /* ขยับเนื้อหาหลักทั้งหมดขึ้นไปด้านบนสุด */
         .block-container {
-            padding-top: 1rem !important; /* ปรับลดจากค่าเดิมเพื่อให้ชิดด้านบนมากขึ้น */
+            padding-top: 1rem !important;
         }
         .filter-card-minimal {
             background-color: #FFFFFF !important;
@@ -2272,8 +2274,6 @@ elif st.session_state.current_page == "DeptPage":
             border: 1px solid #E5E7EB !important;
             margin-bottom: 25px !important;
         }
-        
-        /* 🛠️ ปรับความสูงการ์ดให้กะทัดรัด ไม่สูงเกินไป */
         .reference-card {
             background-color: #FFFFFF !important;
             border: 1px solid #E5E7EB !important;
@@ -2291,7 +2291,6 @@ elif st.session_state.current_page == "DeptPage":
             box-shadow: 0 8px 30px rgba(0,0,0,0.05);
             transform: translateY(-2px);
         }
-        
         .card-title-sub {
             font-size: 0.82rem !important;
             font-weight: 700 !important;
@@ -2301,7 +2300,6 @@ elif st.session_state.current_page == "DeptPage":
             line-height: 1.3;
             letter-spacing: 0.5px;
         }
-        
         .card-value-big {
             font-size: 1.25rem !important;
             font-weight: 700 !important;
@@ -2309,14 +2307,12 @@ elif st.session_state.current_page == "DeptPage":
             margin-bottom: 4px !important;
             line-height: 1.3;
         }
-        
         .card-desc-bottom {
             font-size: 0.72rem !important;
             color: #4B5563 !important;
             margin-top: 4px !important;
             line-height: 1.3;
         }
-
         .section-header-box {
             background: linear-gradient(135deg, #1E429F 0%, #1A365D 100%);
             color: white;
@@ -2328,67 +2324,120 @@ elif st.session_state.current_page == "DeptPage":
         }
         </style>
     """, unsafe_allow_html=True)
+
+    # ฟังก์ชันตรวจสอบคอลัมน์และคำนวณข้อมูลตัวเลขอย่างปลอดภัย
+    def get_numeric_mean(df, column):
+        if df.empty or column not in df.columns:
+            return None
+        values = pd.to_numeric(df[column], errors="coerce").dropna()
+        if values.empty:
+            return None
+        return float(values.mean())
+
+    def get_numeric_count(df, column, condition):
+        if df.empty or column not in df.columns:
+            return 0
+        values = pd.to_numeric(df[column], errors="coerce")
+        return int(condition(values).sum())
+
+    # ฟังก์ชันแปลเกณฑ์อ้างอิงทางคลินิกให้ตรงตามมาตรฐานกรมควบคุมโรค / สมาคมโรคไตฯ
+    def classify_bmi(val):
+        if val < 18.5: return ("น้ำหนักต่ำกว่าเกณฑ์", "#3B82F6")
+        elif val <= 22.9: return ("ร่างกายสมส่วน", "#10B981")
+        elif val <= 24.9: return ("ภาวะน้ำหนักเกิน/อ้วนระดับ 1", "#F59E0B")
+        elif val <= 29.9: return ("โรคอ้วน", "#F97316")
+        else: return ("โรคอ้วนอันตราย", "#EF4444")
+
+    def classify_sbp(val):
+        if val < 120: return ("เหมาะสม", "#10B981")
+        elif val <= 129: return ("ปกติ", "#10B981")
+        elif val <= 139: return ("เสี่ยงโรคความดันโลหิตสูง", "#F59E0B")
+        elif val <= 159: return ("ความดันโลหิตสูงระดับ 1", "#F97316")
+        elif val <= 179: return ("ความดันโลหิตสูงระดับ 2", "#EF4444")
+        else: return ("ความดันโลหิตสูงระดับ 3", "#DC2626")
+
+    def classify_fbs(val):
+        if val < 100: return ("ปกติ", "#10B981")
+        elif val <= 125: return ("เสี่ยงโรคเบาหวาน", "#F59E0B")
+        else: return ("สูงกว่าเกณฑ์ (≥126)", "#EF4444")
+
+    def classify_chol(val):
+        return ("ระดับไขมันที่เหมาะสม", "#10B981") if val < 200 else ("สูงกว่าเกณฑ์ (≥200)", "#F59E0B")
+
+    def classify_ldl(val):
+        return ("ระดับไขมันที่เหมาะสม", "#10B981") if val < 130 else ("สูงกว่าเกณฑ์ (≥130)", "#F59E0B")
+
+    def classify_tg(val):
+        return ("ระดับไขมันที่เหมาะสม", "#10B981") if val < 150 else ("สูงกว่าเกณฑ์ (≥150)", "#F59E0B")
+
+    def classify_hdl(val):
+        return ("ระดับไขมันที่เหมาะสม", "#10B981") if val > 40 else ("ต่ำกว่าเกณฑ์ (≤40)", "#F59E0B")
+
+    def classify_alt(val):
+        return ("ค่าปกติ", "#10B981") if val <= 40 else ("สูงกว่าเกณฑ์ (>40)", "#EF4444")
+
+    def classify_egfr(val):
+        if val >= 90: return ("ปกติ (ระยะที่ 1)", "#10B981")
+        elif val >= 60: return ("ลดลงเล็กน้อย (ระยะที่ 2)", "#F59E0B")
+        elif val >= 45: return ("ลดลงเล็กน้อยถึงปานกลาง (3a)", "#F97316")
+        elif val >= 30: return ("ลดลงปานกลางถึงรุนแรง (3b)", "#EF4444")
+        elif val >= 15: return ("ลดลงรุนแรง (ระยะที่ 4)", "#DC2626")
+        else: return ("ระยะที่ 5 (≤15)", "#991B1B")
   
     # 🌟 แสดงผลเต็มความกว้างหน้าจอ
     current_choice = st.session_state.get('pkg_choice', 'Package A')
     package_code = 'A' if current_choice == 'Package A' else 'B'
     package_label = "Package A (อายุไม่เกิน 34 ปี)" if package_code == 'A' else "Package B (อายุ 35 ปีขึ้นไป)"
   
-    st.markdown(f"<h2 style='color: #111827; font-weight: 700; margin-bottom: 2px;'>Welcome back, User</h2>", unsafe_allow_html=True)
-    st.markdown(f"<p style='color: #6B7280; font-size: 0.9rem; margin-bottom: 20px;'>กำลังตรวจสอบแดชบอร์ดรายหน่วยงานเชิงลึกในกลุ่มประชากร {package_label}</p>", unsafe_allow_html=True)
+    st.markdown("<h2 style='color: #111827; font-weight: 700; margin-bottom: 2px;'>Department Health Analysis</h2>", unsafe_allow_html=True)
+    st.markdown(f"<p style='color: #6B7280; font-size: 0.9rem; margin-bottom: 20px;'>วิเคราะห์และเปรียบเทียบการกระจายตัวของกลุ่มสุขภาพรายคณะและหน่วยงานในกลุ่มประชากร {package_label}</p>", unsafe_allow_html=True)
   
     if package_code == 'A':
-        package_header_html = f'''
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px 24px; margin-bottom: 25px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
-                    <div style="display: flex; align-items: center; gap: 20px;">
-                        <div style="background: #F0F6FF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; min-width: 90px; height: 75px;">
-                            <span style="font-size: 32px;">📰</span>
-                        </div>
-                        <div>
-                            <span style="background-color: #EFF6FF; color: #1E429F; padding: 3px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;">ACTIVE WORKSPACE</span>
-                            <h1 style="color: #1E429F; font-weight: 850; margin: 4px 0 2px 0; font-size: 1.8rem; line-height: 1.2;">Department Analysis - Package A</h1>
-                            <p style="color: #4B5563; font-size: 0.85rem; margin: 0; font-weight: 500;">
-                                เจาะลึกข้อมูลสุขภาพรายหน่วยงานสำหรับบุคลากร<br>
-                                <span style="color: #6B7280; font-size: 0.8rem;">กลุ่มอายุไม่เกิน 34 ปี (โรคอ้วน + ไขมันในเลือด + ความดันโลหิต)</span>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        '''
+        pkg_color = "#1E429F"
+        pkg_icon_bg = "#F0F6FF"
+        pkg_icon_border = "#BFDBFE"
+        pkg_badge_bg = "#EFF6FF"
+        pkg_emoji = "📰"
+        pkg_desc = "กลุ่มอายุไม่เกิน 34 ปี (9 ตัวแปร: BP, BMI, FBS, Cholesterol, ALT, eGFR และพฤติกรรมสุขภาพ)"
     else:
-        package_header_html = f'''
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px 24px; margin-bottom: 25px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
-                    <div style="display: flex; align-items: center; gap: 20px;">
-                        <div style="background: #FFF5F5; border: 1px solid #FECDD3; border-radius: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; min-width: 90px; height: 75px;">
-                            <span style="font-size: 32px;">📑</span>
-                        </div>
-                        <div>
-                            <span style="background-color: #FFF1F2; color: #9D174D; padding: 3px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;">ACTIVE WORKSPACE</span>
-                            <h1 style="color: #9D174D; font-weight: 850; margin: 4px 0 2px 0; font-size: 1.8rem; line-height: 1.2;">Department Analysis - Package B</h1>
-                            <p style="color: #4B5563; font-size: 0.85rem; margin: 0; font-weight: 500;">
-                                เจาะลึกข้อมูลสุขภาพรายหน่วยงานสำหรับบุคลากร<br>
-                                <span style="color: #6B7280; font-size: 0.8rem;">กลุ่มอายุ 35 ปีขึ้นไป (โรคเบาหวาน + อ้วน + ความดัน + ไขมัน)</span>
-                            </p>
-                        </div>
+        pkg_color = "#9D174D"
+        pkg_icon_bg = "#FFF5F5"
+        pkg_icon_border = "#FECDD3"
+        pkg_badge_bg = "#FFF1F2"
+        pkg_emoji = "📑"
+        pkg_desc = "กลุ่มอายุ 35 ปีขึ้นไป (11 ตัวแปร: BP, BMI, FBS, LDL-C, HDL-C, Triglyceride, ALT, eGFR และพฤติกรรมสุขภาพ)"
+
+    package_header_html = f'''
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px 24px; margin-bottom: 25px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
+                <div style="display: flex; align-items: center; gap: 20px;">
+                    <div style="background: {pkg_icon_bg}; border: 1px solid {pkg_icon_border}; border-radius: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; min-width: 90px; height: 75px;">
+                        <span style="font-size: 32px;">{pkg_emoji}</span>
+                    </div>
+                    <div>
+                        <span style="background-color: {pkg_badge_bg}; color: {pkg_color}; padding: 3px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;">ACTIVE WORKSPACE</span>
+                        <h1 style="color: {pkg_color}; font-weight: 850; margin: 4px 0 2px 0; font-size: 1.8rem; line-height: 1.2;">Department Analysis - Package {package_code}</h1>
+                        <p style="color: #4B5563; font-size: 0.85rem; margin: 0; font-weight: 500;">
+                            เจาะลึกข้อมูลสุขภาพรายหน่วยงานสำหรับบุคลากร<br>
+                            <span style="color: #6B7280; font-size: 0.8rem;">{pkg_desc}</span>
+                        </p>
                     </div>
                 </div>
             </div>
-        '''
-
+        </div>
+    '''
     st.markdown(package_header_html, unsafe_allow_html=True)
   
     # ฟิลเตอร์หลัก
-    available_depts = ["ทั้งหมด"] + sorted(list(df_master['คณะ'].dropna().unique())) if not df_master.empty else ["ทั้งหมด"]
-    available_years = ["ทั้งหมด"] + sorted(df_master['Year'].dropna().unique().astype(int).tolist()) if not df_master.empty else ["ทั้งหมด"]
+    available_depts = ["ทั้งหมด"] + sorted(list(df_master['คณะ'].dropna().astype(str).unique())) if (not df_master.empty and 'คณะ' in df_master.columns) else ["ทั้งหมด"]
+    available_years = ["ทั้งหมด"] + sorted(pd.to_numeric(df_master['Year'], errors='coerce').dropna().unique().astype(int).tolist()) if (not df_master.empty and 'Year' in df_master.columns) else ["ทั้งหมด"]
+    available_genders = ["ทั้งหมด"] + sorted(list(df_master['Gender'].dropna().astype(str).unique())) if (not df_master.empty and 'Gender' in df_master.columns) else ["ทั้งหมด", "Female", "Male"]
   
     c1, c2, c3, c4 = st.columns(4)
     with c1: active_dept = st.selectbox("Department Focus", available_depts, key="dept_deep_filter")
     with c2: selected_year_d = st.selectbox("Academic Year", available_years, key="year_deep_filter")
-    with c3: age_filter = st.selectbox("Age Range", ["ทั้งหมด", "น้อยกว่า 30", "31-40", "41-50", "51-60", "60 ขึ้นไป"], key="age_deep_filter")
-    with c4: gender_filter = st.selectbox("Gender", ["ทั้งหมด", "Female", "Male"], key="gender_deep_filter")
+    with c3: age_filter = st.selectbox("Age Range", ["ทั้งหมด", "ต่ำกว่า 30 ปี", "30-39 ปี", "40-49 ปี", "50-59 ปี", "60 ปีขึ้นไป"], key="age_deep_filter")
+    with c4: gender_filter = st.selectbox("Gender", available_genders, key="gender_deep_filter")
   
     df_base = df_master.copy()
   
@@ -2405,115 +2454,148 @@ elif st.session_state.current_page == "DeptPage":
             color_map = color_map_B.copy()
             cluster_list = list(package_clusters['B'].values())
 
-        if active_dept != "ทั้งหมด" and not df_pkg_d.empty:
-            df_pkg_d = df_pkg_d[df_pkg_d['คณะ'] == active_dept].copy()
-        if selected_year_d != "ทั้งหมด" and not df_pkg_d.empty: 
-            df_pkg_d = df_pkg_d[df_pkg_d['Year'] == int(selected_year_d)].copy()
-        if gender_filter != "ทั้งหมด" and not df_pkg_d.empty: 
-            df_pkg_d = df_pkg_d[df_pkg_d['Gender'] == gender_filter].copy()
-        if age_filter != "ทั้งหมด" and not df_pkg_d.empty:
+        if active_dept != "ทั้งหมด" and not df_pkg_d.empty and 'คณะ' in df_pkg_d.columns:
+            df_pkg_d = df_pkg_d[df_pkg_d['คณะ'].astype(str) == str(active_dept)].copy()
+        if selected_year_d != "ทั้งหมด" and not df_pkg_d.empty and 'Year' in df_pkg_d.columns: 
+            df_pkg_d = df_pkg_d[pd.to_numeric(df_pkg_d['Year'], errors='coerce') == int(selected_year_d)].copy()
+        if gender_filter != "ทั้งหมด" and not df_pkg_d.empty and 'Gender' in df_pkg_d.columns: 
+            df_pkg_d = df_pkg_d[df_pkg_d['Gender'].astype(str) == str(gender_filter)].copy()
+        if age_filter != "ทั้งหมด" and not df_pkg_d.empty and 'Age' in df_pkg_d.columns:
             df_pkg_d['Age'] = pd.to_numeric(df_pkg_d['Age'], errors='coerce')
-            if age_filter == "น้อยกว่า 30": df_pkg_d = df_pkg_d[df_pkg_d['Age'] < 30].copy()
-            elif age_filter == "31-40": df_pkg_d = df_pkg_d[(df_pkg_d['Age'] >= 31) & (df_pkg_d['Age'] <= 40)].copy()
-            elif age_filter == "41-50": df_pkg_d = df_pkg_d[(df_pkg_d['Age'] >= 41) & (df_pkg_d['Age'] <= 50)].copy()
-            elif age_filter == "51-60": df_pkg_d = df_pkg_d[(df_pkg_d['Age'] >= 51) & (df_pkg_d['Age'] <= 60)].copy()
-            elif age_filter == "60 ขึ้นไป": df_pkg_d = df_pkg_d[df_pkg_d['Age'] >= 60].copy()
+            if age_filter == "ต่ำกว่า 30 ปี": df_pkg_d = df_pkg_d[df_pkg_d['Age'] < 30].copy()
+            elif age_filter == "30-39 ปี": df_pkg_d = df_pkg_d[df_pkg_d['Age'].between(30, 39)].copy()
+            elif age_filter == "40-49 ปี": df_pkg_d = df_pkg_d[df_pkg_d['Age'].between(40, 49)].copy()
+            elif age_filter == "50-59 ปี": df_pkg_d = df_pkg_d[df_pkg_d['Age'].between(50, 59)].copy()
+            elif age_filter == "60 ปีขึ้นไป": df_pkg_d = df_pkg_d[df_pkg_d['Age'] >= 60].copy()
 
         color_map["ไม่ระบุกลุ่ม"] = "#E5E7EB"
 
         if not df_pkg_d.empty:
             total_screened = len(df_pkg_d)
-            counts_series = df_pkg_d['Cluster'].value_counts()
+            counts_series = df_pkg_d['Cluster'].value_counts() if 'Cluster' in df_pkg_d.columns else pd.Series(dtype=int)
 
             st.markdown(f'''
                 <div class="section-header-box">
-                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #FFFFFF;">ตัวชี้วัดและสัดส่วนประชากรประจำหน่วยงาน: <span style="color: #93C5FD;">{active_dept}</span></h3>
+                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #FFFFFF;">ตัวชี้วัดและสัดส่วนระเบียนประจำหน่วยงาน: <span style="color: #93C5FD;">{active_dept}</span></h3>
                 </div>
             ''', unsafe_allow_html=True)
           
-            # แถวที่ 1: การ์ด KPI 4 คอลัมน์
+            # แถวที่ 1: การ์ด KPI 4 คอลัมน์ (แยกตัวแปรให้ตรงตาม Package A และ B)
             cols_row1 = st.columns(4)
           
             with cols_row1[0]:
                 st.markdown(f'''
-                    <div class="reference-card" style="min-height: 130px !important; padding: 14px !important;">
+                    <div class="reference-card" style="min-height: 135px !important; padding: 14px !important;">
                         <div>
-                            <div class="card-title-sub" style="border-left: 4px solid #79099c; padding-left: 8px;">Total Screened</div>
-                            <div class="card-value-big" style="font-size: 1.5rem !important; margin-top: 6px;">{total_screened:,} <span style="font-size:0.85rem; color:#6B7280; font-weight:normal;">คน</span></div>
+                            <div class="card-title-sub" style="border-left: 4px solid #79099c; padding-left: 8px;">Total Records</div>
+                            <div class="card-value-big" style="font-size: 1.5rem !important; margin-top: 6px;">{total_screened:,} <span style="font-size:0.85rem; color:#6B7280; font-weight:normal;">ระเบียน</span></div>
                         </div>
-                        <div class="card-desc-bottom">จำนวนบุคลากรในคณะที่เข้ารับการตรวจสุขภาพประจำปี</div>
+                        <div class="card-desc-bottom">จำนวนระเบียนข้อมูลตรวจสุขภาพตามเงื่อนไขที่เลือก</div>
                     </div>
                 ''', unsafe_allow_html=True)
               
             with cols_row1[1]:
-                mean_bmi = df_pkg_d['BMI'].mean() if 'BMI' in df_pkg_d.columns else 0
-                mean_sbp = df_pkg_d['SBP'].mean() if 'SBP' in df_pkg_d.columns else 0
-                mean_dbp = df_pkg_d['DBP'].mean() if 'DBP' in df_pkg_d.columns else 0
+                mean_bmi = get_numeric_mean(df_pkg_d, 'BMI')
+                mean_sbp = get_numeric_mean(df_pkg_d, 'SBP')
               
-                bmi_lbl = "สมส่วน" if mean_bmi <= 22.9 else ("น้ำหนักเกิน" if mean_bmi <= 24.9 else "โรคอ้วน")
-                bp_lbl = "ปกติ/เหมาะสม" if mean_sbp < 130 and mean_dbp < 85 else "เสี่ยง/สูง"
-                c_bmi = "#10B981" if "สมส่วน" in bmi_lbl else "#EF4444"
-                c_bp = "#10B981" if "ปกติ" in bp_lbl else "#EF4444"
+                if mean_bmi is not None:
+                    bmi_lbl, c_bmi = classify_bmi(mean_bmi)
+                    bmi_disp = f"<b>{mean_bmi:.1f}</b> <span style='color:{c_bmi}; font-size:0.75rem; font-weight:600;'>({bmi_lbl})</span>"
+                else:
+                    bmi_disp = "<b>N/A</b>"
+
+                if mean_sbp is not None:
+                    sbp_lbl, c_sbp = classify_sbp(mean_sbp)
+                    sbp_disp = f"<b>{mean_sbp:.1f}</b> <span style='color:{c_sbp}; font-size:0.75rem; font-weight:600;'>({sbp_lbl})</span>"
+                else:
+                    sbp_disp = "<b>N/A</b>"
 
                 st.markdown(f'''
-                    <div class="reference-card" style="min-height: 130px !important; padding: 14px !important;">
+                    <div class="reference-card" style="min-height: 135px !important; padding: 14px !important;">
                         <div>
-                            <div class="card-title-sub" style="border-left: 4px solid #10B981; padding-left: 8px;">BMI & Blood Pressure</div>
-                            <div class="card-value-big" style="font-size: 0.95rem !important; margin-top: 6px; font-weight: 500; line-height: 1.4;">
-                                <div>BMI: <b>{mean_bmi:.1f}</b> <span style="color:{c_bmi}; font-size:0.75rem; font-weight:600;">({bmi_lbl})</span></div>
-                                <div style="margin-top:2px;">BP: <b>{int(mean_sbp)}/{int(mean_dbp)}</b> <span style="color:{c_bp}; font-size:0.75rem; font-weight:600;">({bp_lbl})</span></div>
+                            <div class="card-title-sub" style="border-left: 4px solid #10B981; padding-left: 8px;">BMI & Blood Pressure (SBP)</div>
+                            <div class="card-value-big" style="font-size: 0.92rem !important; margin-top: 6px; font-weight: 500; line-height: 1.4;">
+                                <div>BMI: {bmi_disp}</div>
+                                <div style="margin-top:2px;">SBP: {sbp_disp}</div>
                             </div>
                         </div>
-                        <div class="card-desc-bottom">ค่าเฉลี่ยดัชนีมวลกายและความดันโลหิต</div>
+                        <div class="card-desc-bottom">ค่าเฉลี่ย BMI (kg/m²) และความดันโลหิตตัวบน SBP (mmHg)</div>
                     </div>
                 ''', unsafe_allow_html=True)
 
             with cols_row1[2]:
-                mean_fbs = df_pkg_d['ผลการตรวจน้ำตาลในเลือด FBS'].mean() if 'ผลการตรวจน้ำตาลในเลือด FBS' in df_pkg_d.columns else 0
-                mean_chol = df_pkg_d['ผลการตรวจระดับไขมันในเลือด (Cholesterol)'].mean() if 'ผลการตรวจระดับไขมันในเลือด (Cholesterol)' in df_pkg_d.columns else 0
-              
-                fbs_lbl = "ปกติ" if mean_fbs < 100 else ("เสี่ยงเบาหวาน" if mean_fbs <= 125 else "เบาหวาน")
-                chol_lbl = "เหมาะสม" if mean_chol < 200 else "สูงเกินเกณฑ์"
-                c_fbs = "#10B981" if "ปกติ" in fbs_lbl else "#EF4444"
-                c_chol = "#10B981" if "เหมาะสม" in chol_lbl else "#EF4444"
+                mean_fbs = get_numeric_mean(df_pkg_d, 'ผลการตรวจน้ำตาลในเลือด FBS')
+                if mean_fbs is not None:
+                    fbs_lbl, c_fbs = classify_fbs(mean_fbs)
+                    fbs_disp = f"<b>{mean_fbs:.1f}</b> <span style='color:{c_fbs}; font-size:0.75rem; font-weight:600;'>({fbs_lbl})</span>"
+                else:
+                    fbs_disp = "<b>N/A</b>"
+
+                if package_code == 'A':
+                    mean_chol = get_numeric_mean(df_pkg_d, 'ผลการตรวจระดับไขมันในเลือด (Cholesterol)')
+                    if mean_chol is not None:
+                        chol_lbl, c_chol = classify_chol(mean_chol)
+                        lipid_html = f"<div style='margin-top:2px;'>Chol: <b>{mean_chol:.1f}</b> <span style='color:{c_chol}; font-size:0.75rem; font-weight:600;'>({chol_lbl})</span></div>"
+                    else:
+                        lipid_html = "<div style='margin-top:2px;'>Chol: <b>N/A</b></div>"
+                    card_title_3 = "Blood Sugar & Cholesterol"
+                    card_desc_3 = "ค่าเฉลี่ย FBS และระดับไขมันรวม Cholesterol (mg/dL)"
+                else:
+                    mean_ldl = get_numeric_mean(df_pkg_d, 'ไขมันเลว LDL-C') if 'ไขมันเลว LDL-C' in df_pkg_d.columns else get_numeric_mean(df_pkg_d, 'LDL-C')
+                    mean_hdl = get_numeric_mean(df_pkg_d, 'ไขมันดี HDL-C') if 'ไขมันดี HDL-C' in df_pkg_d.columns else get_numeric_mean(df_pkg_d, 'HDL-C')
+                    mean_tg = get_numeric_mean(df_pkg_d, 'ไขมัน Triglyceride') if 'ไขมัน Triglyceride' in df_pkg_d.columns else get_numeric_mean(df_pkg_d, 'Triglyceride')
+
+                    ldl_str = f"{mean_ldl:.1f}" if mean_ldl is not None else "N/A"
+                    hdl_str = f"{mean_hdl:.1f}" if mean_hdl is not None else "N/A"
+                    tg_str = f"{mean_tg:.1f}" if mean_tg is not None else "N/A"
+                    lipid_html = f"<div style='margin-top:2px; font-size:0.82rem;'>LDL: <b>{ldl_str}</b> | HDL: <b>{hdl_str}</b> | TG: <b>{tg_str}</b></div>"
+                    card_title_3 = "Blood Sugar & Lipid Profile"
+                    card_desc_3 = "ค่าเฉลี่ย FBS, LDL-C, HDL-C และ Triglyceride (mg/dL)"
 
                 st.markdown(f'''
-                    <div class="reference-card" style="min-height: 130px !important; padding: 14px !important;">
+                    <div class="reference-card" style="min-height: 135px !important; padding: 14px !important;">
                         <div>
-                            <div class="card-title-sub" style="border-left: 4px solid #F59E0B; padding-left: 8px;">Blood Sugar & Cholesterol</div>
-                            <div class="card-value-big" style="font-size: 0.95rem !important; margin-top: 6px; font-weight: 500; line-height: 1.4;">
-                                <div>FBS: <b>{mean_fbs:.1f}</b> <span style="color:{c_fbs}; font-size:0.75rem; font-weight:600;">({fbs_lbl})</span></div>
-                                <div style="margin-top:2px;">Chol: <b>{mean_chol:.1f}</b> <span style="color:{c_chol}; font-size:0.75rem; font-weight:600;">({chol_lbl})</span></div>
+                            <div class="card-title-sub" style="border-left: 4px solid #F59E0B; padding-left: 8px;">{card_title_3}</div>
+                            <div class="card-value-big" style="font-size: 0.92rem !important; margin-top: 6px; font-weight: 500; line-height: 1.4;">
+                                <div>FBS: {fbs_disp}</div>
+                                {lipid_html}
                             </div>
                         </div>
-                        <div class="card-desc-bottom">ค่าน้ำตาลและระดับไขมันรวมเฉลี่ย</div>
+                        <div class="card-desc-bottom">{card_desc_3}</div>
                     </div>
                 ''', unsafe_allow_html=True)
 
             with cols_row1[3]:
-                mean_egfr = df_pkg_d['eGFR'].mean() if 'eGFR' in df_pkg_d.columns else 0
-                mean_alt = df_pkg_d['ALT (SGPT)'].mean() if 'ALT (SGPT)' in df_pkg_d.columns else 0
+                mean_egfr = get_numeric_mean(df_pkg_d, 'eGFR')
+                mean_alt = get_numeric_mean(df_pkg_d, 'ALT (SGPT)')
               
-                egfr_lbl = "ปกติ" if mean_egfr >= 90.0 else "ไตเริ่มเสื่อม"
-                alt_lbl = "ปกติ" if mean_alt <= 40.0 else "ตับอักเสบ"
-                c_egfr = "#10B981" if "ปกติ" in egfr_lbl else "#EF4444"
-                c_alt = "#10B981" if "ปกติ" in alt_lbl else "#EF4444"
+                if mean_egfr is not None:
+                    egfr_lbl, c_egfr = classify_egfr(mean_egfr)
+                    egfr_disp = f"<b>{mean_egfr:.1f}</b> <span style='color:{c_egfr}; font-size:0.75rem; font-weight:600;'>({egfr_lbl})</span>"
+                else:
+                    egfr_disp = "<b>N/A</b>"
+
+                if mean_alt is not None:
+                    alt_lbl, c_alt = classify_alt(mean_alt)
+                    alt_disp = f"<b>{mean_alt:.1f}</b> <span style='color:{c_alt}; font-size:0.75rem; font-weight:600;'>({alt_lbl})</span>"
+                else:
+                    alt_disp = "<b>N/A</b>"
 
                 st.markdown(f'''
-                    <div class="reference-card" style="min-height: 130px !important; padding: 14px !important;">
+                    <div class="reference-card" style="min-height: 135px !important; padding: 14px !important;">
                         <div>
                             <div class="card-title-sub" style="border-left: 4px solid #EF4444; padding-left: 8px;">Kidney & Liver Functions</div>
-                            <div class="card-value-big" style="font-size: 0.95rem !important; margin-top: 6px; font-weight: 500; line-height: 1.4;">
-                                <div>eGFR: <b>{mean_egfr:.1f}</b> <span style="color:{c_egfr}; font-size:0.75rem; font-weight:600;">({egfr_lbl})</span></div>
-                                <div style="margin-top:2px;">ALT: <b>{mean_alt:.1f}</b> <span style="color:{c_alt}; font-size:0.75rem; font-weight:600;">({alt_lbl})</span></div>
+                            <div class="card-value-big" style="font-size: 0.92rem !important; margin-top: 6px; font-weight: 500; line-height: 1.4;">
+                                <div>eGFR: {egfr_disp}</div>
+                                <div style="margin-top:2px;">ALT: {alt_disp}</div>
                             </div>
                         </div>
-                        <div class="card-desc-bottom">อัตราการกรองของไตและค่าเอนไซม์ตับเฉลี่ย</div>
+                        <div class="card-desc-bottom">ค่าเฉลี่ย eGFR (ml/min/1.73m²) และ ALT (U/L)</div>
                     </div>
                 ''', unsafe_allow_html=True)
 
-            # แถวที่ 2: กลุ่มเสี่ยง (นำเปอร์เซ็นต์ขึ้นก่อน เด่นชัดตัวใหญ่)
-            st.markdown("<p style='color: #374151; font-size: 0.95rem; font-weight: 700; margin-top: 20px; margin-bottom: 10px;'>สัดส่วนประชากรจำแนกตามกลุ่มความเสี่ยงประจำแพ็กเกจ:</p>", unsafe_allow_html=True)
+            # แถวที่ 2: กลุ่มเสี่ยง (คงรูปแบบการ์ดและ mini gauge chart แบบเดิม)
+            st.markdown("<p style='color: #374151; font-size: 0.95rem; font-weight: 700; margin-top: 20px; margin-bottom: 10px;'>สัดส่วนระเบียนจำแนกตามกลุ่มความเสี่ยงประจำแพ็กเกจ:</p>", unsafe_allow_html=True)
           
             cluster_items_d = []
             for cluster_name in cluster_list:
@@ -2527,9 +2609,7 @@ elif st.session_state.current_page == "DeptPage":
                 chunk = cluster_items_d[row_start:row_start+3]
                 for col_idx, item in enumerate(chunk):
                     cluster_name, people_in_group, bg_color, pct_in_group = item
-                    
-                    # ดึงข้อความวงเล็บใต้ชื่อกลุ่ม
-                    sub_text = get_cluster_subtitle(package_code, cluster_name)
+                    sub_text = get_cluster_subtitle(package_code, cluster_name) if 'get_cluster_subtitle' in globals() else ""
                     sub_html = f'<div style="font-size: 0.72rem; font-weight: 400; color: #6B7280; margin-top: 2px; line-height: 1.2;">{sub_text}</div>' if sub_text else ''
 
                     with cols_grid[col_idx]:
@@ -2539,7 +2619,7 @@ elif st.session_state.current_page == "DeptPage":
                                     <div class="card-title-sub" style="border-left: 4px solid {bg_color}; padding-left: 8px;">{cluster_name}</div>
                                     {sub_html}
                                     <div style="font-size: 1.5rem; font-weight: 900; color: {bg_color}; margin-top: 6px;">{pct_in_group:.1f}%</div>
-                                    <div style="font-size: 0.82rem; font-weight: 600; color: #4B5563; margin-top: 2px;">จำนวน {people_in_group:,} คน</div>
+                                    <div style="font-size: 0.82rem; font-weight: 600; color: #4B5563; margin-top: 2px;">จำนวน {people_in_group:,} ระเบียน</div>
                                 </div>
                         ''', unsafe_allow_html=True)
                       
@@ -2563,17 +2643,15 @@ elif st.session_state.current_page == "DeptPage":
             alcohol_col = next((c for c in df_pkg_d.columns if 'แอลกอฮอล์' in c or 'Drink' in c or 'Alcohol' in c), None)
             exercise_col = next((c for c in df_pkg_d.columns if 'ออกกำลัง' in c or 'Exercise' in c or 'Activity' in c), None)
 
-            if smoke_col:
-                df_pkg_d[smoke_col] = df_pkg_d[smoke_col].fillna("ไม่ระบุ").astype(str).str.strip()
-
             beh_col1, beh_col2, beh_col3 = st.columns(3)
 
             with beh_col1:
                 st.markdown('<div class="card-title-sub" style="border-left: 4px solid #3B82F6; padding-left: 8px; margin-bottom:10px;">พฤติกรรมการสูบบุหรี่ (SMOKING)</div>', unsafe_allow_html=True)
                 if smoke_col and not df_pkg_d.empty:
-                    smoke_counts = df_pkg_d[smoke_col].value_counts()
+                    smoke_counts = df_pkg_d[smoke_col].fillna("ไม่ระบุ").replace("", "ไม่ระบุ").astype(str).str.strip().value_counts()
                     fig_smoke = px.pie(values=smoke_counts.values, names=smoke_counts.index, hole=0.5, color_discrete_sequence=px.colors.qualitative.Pastel)
-                    fig_smoke.update_layout(height=200, margin=dict(l=10, r=10, t=10, b=10), showlegend=True, legend=dict(font=dict(size=9), orientation="h", y=-0.2))
+                    fig_smoke.update_traces(textinfo='percent+value', hovertemplate='%{label}: %{value:,} ระเบียน (%{percent})<extra></extra>')
+                    fig_smoke.update_layout(height=210, margin=dict(l=10, r=10, t=10, b=10), showlegend=True, legend=dict(font=dict(size=9), orientation="h", y=-0.2))
                     st.plotly_chart(fig_smoke, use_container_width=True, config={'displayModeBar': False})
                 else:
                     st.info("ไม่พบข้อมูลพฤติกรรมการสูบบุหรี่")
@@ -2581,9 +2659,10 @@ elif st.session_state.current_page == "DeptPage":
             with beh_col2:
                 st.markdown('<div class="card-title-sub" style="border-left: 4px solid #8B5CF6; padding-left: 8px; margin-bottom:10px;">การดื่มแอลกอฮอล์ (ALCOHOL)</div>', unsafe_allow_html=True)
                 if alcohol_col and not df_pkg_d.empty:
-                    alc_counts = df_pkg_d[alcohol_col].fillna("ไม่ระบุ").astype(str).value_counts()
+                    alc_counts = df_pkg_d[alcohol_col].fillna("ไม่ระบุ").replace("", "ไม่ระบุ").astype(str).str.strip().value_counts()
                     fig_alc = px.pie(values=alc_counts.values, names=alc_counts.index, hole=0.5, color_discrete_sequence=px.colors.qualitative.Set2)
-                    fig_alc.update_layout(height=200, margin=dict(l=10, r=10, t=10, b=10), showlegend=True, legend=dict(font=dict(size=9), orientation="h", y=-0.2))
+                    fig_alc.update_traces(textinfo='percent+value', hovertemplate='%{label}: %{value:,} ระเบียน (%{percent})<extra></extra>')
+                    fig_alc.update_layout(height=210, margin=dict(l=10, r=10, t=10, b=10), showlegend=True, legend=dict(font=dict(size=9), orientation="h", y=-0.2))
                     st.plotly_chart(fig_alc, use_container_width=True, config={'displayModeBar': False})
                 else:
                     st.info("ไม่พบข้อมูลพฤติกรรมการดื่มแอลกอฮอล์")
@@ -2591,68 +2670,185 @@ elif st.session_state.current_page == "DeptPage":
             with beh_col3:
                 st.markdown('<div class="card-title-sub" style="border-left: 4px solid #10B981; padding-left: 8px; margin-bottom:10px;">การออกกำลังกาย (EXERCISE)</div>', unsafe_allow_html=True)
                 if exercise_col and not df_pkg_d.empty:
-                    ex_counts = df_pkg_d[exercise_col].fillna("ไม่ระบุ").astype(str).value_counts()
+                    ex_counts = df_pkg_d[exercise_col].fillna("ไม่ระบุ").replace("", "ไม่ระบุ").astype(str).str.strip().value_counts()
                     fig_ex = px.pie(values=ex_counts.values, names=ex_counts.index, hole=0.5, color_discrete_sequence=px.colors.qualitative.Safe)
-                    fig_ex.update_layout(height=200, margin=dict(l=10, r=10, t=10, b=10), showlegend=True, legend=dict(font=dict(size=9), orientation="h", y=-0.2))
+                    fig_ex.update_traces(textinfo='percent+value', hovertemplate='%{label}: %{value:,} ระเบียน (%{percent})<extra></extra>')
+                    fig_ex.update_layout(height=210, margin=dict(l=10, r=10, t=10, b=10), showlegend=True, legend=dict(font=dict(size=9), orientation="h", y=-0.2))
                     st.plotly_chart(fig_ex, use_container_width=True, config={'displayModeBar': False})
                 else:
                     st.info("ไม่พบข้อมูลพฤติกรรมการออกกำลังกาย")
 
-            # แผนภูมิแท่งจำแนกสัดส่วนประชากรความเสี่ยงรายคณะ
+            # แผนภูมิแท่ง 100% Stacked Bar Chart + ตารางเปรียบเทียบรายคณะ (แยกคอลัมน์ตรงตาม Package A และ B)
             st.markdown(f'''
                 <div class="section-header-box" style="background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);">
-                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #FFFFFF;">แผนภูมิแท่งจำแนกสัดส่วนประชากรความเสี่ยงรายคณะ (<span style="color: #DDD6FE;">{package_label}</span>)</h3>
+                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #FFFFFF;">เปรียบเทียบสัดส่วนกลุ่มสุขภาพรายคณะ (100% Stacked): <span style="color: #DDD6FE;">{package_label}</span></h3>
                 </div>
             ''', unsafe_allow_html=True)
           
-            df_fac_filtered = df_pkg_d[df_pkg_d['Cluster'].isin(cluster_list)].copy()
+            selected_bar_points = None
+            df_fac_filtered = df_pkg_d[df_pkg_d['Cluster'].isin(cluster_list)].copy() if ('Cluster' in df_pkg_d.columns and 'คณะ' in df_pkg_d.columns) else pd.DataFrame()
           
             if not df_fac_filtered.empty:
-                df_fac_sum = df_fac_filtered.groupby(['คณะ', 'Cluster']).size().reset_index(name='counts')
+                df_fac_sum = df_fac_filtered.groupby(['คณะ', 'Cluster']).size().reset_index(name='จำนวนระเบียน')
                 df_fac_totals = df_fac_filtered.groupby('คณะ').size().reset_index(name='total')
-                df_fac_sum = pd.merge(df_fac_sum, df_fac_totals, on='คณะ').sort_values(by='total', ascending=True)
+                df_fac_sum = pd.merge(df_fac_sum, df_fac_totals, on='คณะ')
+                df_fac_sum['สัดส่วน (%)'] = (df_fac_sum['จำนวนระเบียน'] / df_fac_sum['total']) * 100
+                df_fac_sum = df_fac_sum.sort_values(by='total', ascending=True)
 
                 num_unique_facs = df_fac_sum['คณะ'].nunique()
-                dynamic_height = max(380, num_unique_facs * 25)
+                # เผื่อพื้นที่ด้านล่างให้พอดีกับ Legend ที่แตกหลายบรรทัดและชื่อแกน X
+                dynamic_height = num_unique_facs * 45 + 185
 
-                st.markdown('<div style="background-color:#FFFFFF; border:1px solid #E5E7EB; border-radius:16px; padding:20px; margin-bottom:20px; box-shadow: 0 4px 20px rgba(0,0,0,0.02);">', unsafe_allow_html=True)
                 fig_main_bar = px.bar(
-                    df_fac_sum, x='counts', y='คณะ', color='Cluster', orientation='h',
-                    color_discrete_map=color_map
+                    df_fac_sum,
+                    x='สัดส่วน (%)',
+                    y='คณะ',
+                    color='Cluster',
+                    orientation='h',
+                    barmode='stack',
+                    text=df_fac_sum['สัดส่วน (%)'].apply(lambda v: f"{v:.1f}%" if v >= 7 else ""),
+                    color_discrete_map=color_map,
+                    hover_data={'จำนวนระเบียน': True, 'total': True, 'สัดส่วน (%)': ':.1f'}
+                )
+                fig_main_bar.update_traces(
+                    textposition='inside',
+                    insidetextanchor='middle',
+                    textfont=dict(color='white', size=11)
                 )
                 fig_main_bar.update_layout(
-                    height=dynamic_height, margin=dict(l=200, r=10, t=10, b=40),
-                    legend=dict(title="", orientation="h", yanchor="bottom", y=-0.1, xanchor="center", x=0.5),
-                    xaxis=dict(title="จำนวนคนตรวจ (คน)"), yaxis=dict(title="", tickfont=dict(size=10)),
-                    plot_bgcolor='rgba(0,0,0,0)', paper_bgcolor='rgba(0,0,0,0)'
+                    height=dynamic_height,
+                    margin=dict(l=200, r=20, t=15, b=145),
+                    legend=dict(
+                        title="",
+                        orientation="h",
+                        yanchor="top",
+                        y=-0.38 if num_unique_facs <= 2 else -0.24,
+                        xanchor="center",
+                        x=0.5,
+                        font=dict(size=10)
+                    ),
+                    xaxis=dict(
+                        title=dict(text="สัดส่วนของระเบียน (%)", standoff=12),
+                        range=[0, 100]
+                    ),
+                    yaxis=dict(title="", tickfont=dict(size=11)),
+                    plot_bgcolor='#FFFFFF',
+                    paper_bgcolor='#FFFFFF'
                 )
                 selected_bar_points = st.plotly_chart(fig_main_bar, on_select="rerun", use_container_width=True)
-                st.markdown('</div>', unsafe_allow_html=True)
+
+                # สร้างตารางเปรียบเทียบรายคณะ โดยแยกคอลัมน์ตัวชี้วัดให้ตรงกับตัวแปรของแต่ละ Package
+                summary_rows_t1 = []
+                profile_rows_t2 = []
+                behavior_rows_t3 = []
+
+                def fmt_val(val, digits=1):
+                    return f"{val:.{digits}f}" if val is not None else "N/A"
+
+                for fac_name, grp in df_fac_filtered.groupby('คณะ'):
+                    n_rec = len(grp)
+                    vc = grp['Cluster'].value_counts()
+                    dom_cluster = vc.idxmax() if not vc.empty else "-"
+                    dom_pct = (vc.max() / n_rec * 100) if (not vc.empty and n_rec > 0) else 0.0
+
+                    # ตารางที่ 1: Department Cluster Summary
+                    summary_rows_t1.append({
+                        "คณะ / หน่วยงาน": fac_name,
+                        "จำนวนระเบียน": n_rec,
+                        "Cluster หลัก": dom_cluster,
+                        "สัดส่วน (%)": round(dom_pct, 1)
+                    })
+
+                    # ตารางที่ 2: Department Health Profile (แสดงเฉพาะตัวแปรของ Package นั้นๆ)
+                    if package_code == 'A':
+                        profile_rows_t2.append({
+                            "คณะ / หน่วยงาน": fac_name,
+                            "n": n_rec,
+                            "BMI (kg/m²)": fmt_val(get_numeric_mean(grp, 'BMI'), 1),
+                            "SBP (mmHg)": fmt_val(get_numeric_mean(grp, 'SBP'), 1),
+                            "FBS (mg/dL)": fmt_val(get_numeric_mean(grp, 'ผลการตรวจน้ำตาลในเลือด FBS'), 1),
+                            "Cholesterol (mg/dL)": fmt_val(get_numeric_mean(grp, 'ผลการตรวจระดับไขมันในเลือด (Cholesterol)'), 1),
+                            "ALT (U/L)": fmt_val(get_numeric_mean(grp, 'ALT (SGPT)'), 1),
+                            "eGFR (ml/min/1.73m²)": fmt_val(get_numeric_mean(grp, 'eGFR'), 1),
+                        })
+                    else:
+                        ldl_col = 'ไขมันเลว LDL-C' if 'ไขมันเลว LDL-C' in grp.columns else 'LDL-C'
+                        hdl_col = 'ไขมันดี HDL-C' if 'ไขมันดี HDL-C' in grp.columns else 'HDL-C'
+                        tg_col = 'ไขมัน Triglyceride' if 'ไขมัน Triglyceride' in grp.columns else 'Triglyceride'
+                        profile_rows_t2.append({
+                            "คณะ / หน่วยงาน": fac_name,
+                            "n": n_rec,
+                            "BMI (kg/m²)": fmt_val(get_numeric_mean(grp, 'BMI'), 1),
+                            "SBP (mmHg)": fmt_val(get_numeric_mean(grp, 'SBP'), 1),
+                            "FBS (mg/dL)": fmt_val(get_numeric_mean(grp, 'ผลการตรวจน้ำตาลในเลือด FBS'), 1),
+                            "LDL-C (mg/dL)": fmt_val(get_numeric_mean(grp, ldl_col), 1),
+                            "HDL-C (mg/dL)": fmt_val(get_numeric_mean(grp, hdl_col), 1),
+                            "Triglyceride (mg/dL)": fmt_val(get_numeric_mean(grp, tg_col), 1),
+                            "ALT (U/L)": fmt_val(get_numeric_mean(grp, 'ALT (SGPT)'), 1),
+                            "eGFR (ml/min/1.73m²)": fmt_val(get_numeric_mean(grp, 'eGFR'), 1),
+                        })
+
+                    # ส่วนขยายพฤติกรรมสุขภาพรายคณะ
+                    def get_beh_summary(df_sub, col_name):
+                        if not col_name or col_name not in df_sub.columns or df_sub.empty:
+                            return "N/A"
+                        s = df_sub[col_name].fillna("ไม่ระบุ").replace("", "ไม่ระบุ").astype(str).str.strip()
+                        top_v = s.value_counts()
+                        if top_v.empty:
+                            return "N/A"
+                        k_name = top_v.index[0]
+                        k_cnt = int(top_v.iloc[0])
+                        k_pct = (k_cnt / len(df_sub)) * 100
+                        return f"{k_name} ({k_cnt:,} | {k_pct:.1f}%)"
+
+                    behavior_rows_t3.append({
+                        "คณะ / หน่วยงาน": fac_name,
+                        "จำนวนระเบียน": n_rec,
+                        "การสูบบุหรี่ (กลุ่มหลัก)": get_beh_summary(grp, smoke_col),
+                        "การดื่มแอลกอฮอล์ (กลุ่มหลัก)": get_beh_summary(grp, alcohol_col),
+                        "การออกกำลังกาย (กลุ่มหลัก)": get_beh_summary(grp, exercise_col),
+                    })
+
+                df_t1 = pd.DataFrame(summary_rows_t1).sort_values(by="จำนวนระเบียน", ascending=False)
+                df_t2 = pd.DataFrame(profile_rows_t2).sort_values(by="n", ascending=False)
+                df_t3 = pd.DataFrame(behavior_rows_t3).sort_values(by="จำนวนระเบียน", ascending=False)
+
+                st.markdown("<p style='color: #374151; font-size: 0.92rem; font-weight: 700; margin-top: 12px; margin-bottom: 6px;'>ตารางที่ 1: สรุปจำนวนระเบียนและกลุ่มสุขภาพหลักรายคณะ (Department Cluster Summary)</p>", unsafe_allow_html=True)
+                st.dataframe(df_t1, use_container_width=True, hide_index=True)
+
+                st.markdown(f"<p style='color: #374151; font-size: 0.92rem; font-weight: 700; margin-top: 16px; margin-bottom: 6px;'>ตารางที่ 2: ค่าเฉลี่ยตัวชี้วัดทางคลินิกรายคณะ - {package_label} (Department Health Profile)</p>", unsafe_allow_html=True)
+                st.dataframe(df_t2, use_container_width=True, hide_index=True)
+
+                with st.expander("ดูสรุปพฤติกรรมสุขภาพรายคณะเพิ่มเติม (จำนวนและร้อยละ)"):
+                    st.dataframe(df_t3, use_container_width=True, hide_index=True)
             else:
                 st.info("ไม่มีข้อมูลสัดส่วนความเสี่ยงสอดคล้องในเงื่อนไขนี้")
 
-            # Executive Action Plan & Medical Insights
+            # Executive Action Plan & Medical Insights (เกณฑ์อ้างอิงตรงตามตารางและแยกตาม Package A/B)
             st.markdown(f'''
                 <div class="section-header-box" style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);">
                     <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #FFFFFF;">Executive Action Plan & Medical Insights</h3>
                 </div>
             ''', unsafe_allow_html=True)
-            st.markdown("<p style='color: #4B5563; font-size: 0.88rem; margin-bottom: 20px; font-weight: 500;'>บทสรุปพฤติกรรมสุขภาพทางคลินิกและการประเมินดัชนีกลุ่มเสี่ยงตามเกณฑ์กระทรวงสาธารณสุข</p>", unsafe_allow_html=True)
+            st.markdown("<p style='color: #4B5563; font-size: 0.88rem; margin-bottom: 20px; font-weight: 500;'>บทสรุปตัวชี้วัดสุขภาพทางคลินิกและการประเมินดัชนีกลุ่มเฝ้าระวังตามเกณฑ์อ้างอิงกรมควบคุมโรค กระทรวงสาธารณสุข (ไม่ใช้ทดแทนการวินิจฉัยโรค)</p>", unsafe_allow_html=True)
 
             if selected_bar_points and "points" in selected_bar_points and len(selected_bar_points["points"]) > 0:
                 clicked_fac = selected_bar_points["points"][0].get("y")
-                df_insights_target = df_pkg_d[df_pkg_d['คณะ'] == clicked_fac].copy()
-                display_dept_name = clicked_fac
-                st.info(f"กำลังแสดงผลบทสรุปเฉพาะหน่วยงาน: {clicked_fac}")
+                if clicked_fac and 'คณะ' in df_pkg_d.columns:
+                    df_insights_target = df_pkg_d[df_pkg_d['คณะ'].astype(str) == str(clicked_fac)].copy()
+                    display_dept_name = clicked_fac
+                    st.info(f"กำลังแสดงผลบทสรุปเฉพาะหน่วยงาน: {clicked_fac}")
+                else:
+                    df_insights_target = df_pkg_d.copy()
+                    display_dept_name = active_dept
             else:
                 df_insights_target = df_pkg_d.copy()
                 display_dept_name = active_dept
 
-            critical_sbp_count = len(df_insights_target[df_insights_target['SBP'] > 160])
-            critical_fbs_count = len(df_insights_target[df_insights_target['ผลการตรวจน้ำตาลในเลือด FBS'] > 126])
-            critical_chol_count = len(df_insights_target[df_insights_target['ผลการตรวจระดับไขมันในเลือด (Cholesterol)'] >= 200])
-            critical_bmi_count = len(df_insights_target[df_insights_target['BMI'] >= 30])
-            critical_alt_count = len(df_insights_target[df_insights_target['ALT (SGPT)'] > 40])
+            critical_sbp_count = get_numeric_count(df_insights_target, 'SBP', lambda x: x >= 140)
+            critical_fbs_count = get_numeric_count(df_insights_target, 'ผลการตรวจน้ำตาลในเลือด FBS', lambda x: x >= 126)
+            critical_bmi_count = get_numeric_count(df_insights_target, 'BMI', lambda x: x >= 30)
+            critical_alt_count = get_numeric_count(df_insights_target, 'ALT (SGPT)', lambda x: x > 40)
 
             alert_cols = st.columns(4)
           
@@ -2662,9 +2858,9 @@ elif st.session_state.current_page == "DeptPage":
                         <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <span style="background-color: #FEF2F2; color: #EF4444; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">CRITICAL ALERT</span>
-                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ความดันโลหิตสูง</div>
+                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ความดันโลหิตสูงกว่าเกณฑ์</div>
                             </div>
-                            <div style="color: #4B5563; font-size: 0.78rem;">พบเคส SBP > 160 รวม <b style="color:#EF4444;">{critical_sbp_count}</b> ราย</div>
+                            <div style="color: #4B5563; font-size: 0.78rem;">พบระเบียน SBP &ge; 140 รวม <b style="color:#EF4444;">{critical_sbp_count:,}</b> ระเบียน</div>
                         </div>
                     ''', unsafe_allow_html=True)
                 else:
@@ -2674,7 +2870,7 @@ elif st.session_state.current_page == "DeptPage":
                                 <span style="background-color: #F0FDF4; color: #10B981; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">STABLE</span>
                                 <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ระบบความดันโลหิต</div>
                             </div>
-                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 ทุกคนอยู่ในเกณฑ์ปลอดภัย</div>
+                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 ไม่พบระเบียนที่เข้าเงื่อนไขแจ้งเตือนนี้</div>
                         </div>
                     ''', unsafe_allow_html=True)
 
@@ -2684,9 +2880,9 @@ elif st.session_state.current_page == "DeptPage":
                         <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <span style="background-color: #FEF2F2; color: #EF4444; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">CRITICAL ALERT</span>
-                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ภาวะโรคเบาหวาน</div>
+                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ระดับน้ำตาลสูงกว่าเกณฑ์</div>
                             </div>
-                            <div style="color: #4B5563; font-size: 0.78rem;">พบเคส FBS > 126 รวม <b style="color:#EF4444;">{critical_fbs_count}</b> ราย</div>
+                            <div style="color: #4B5563; font-size: 0.78rem;">พบระเบียน FBS &ge; 126 รวม <b style="color:#EF4444;">{critical_fbs_count:,}</b> ระเบียน</div>
                         </div>
                     ''', unsafe_allow_html=True)
                 else:
@@ -2696,31 +2892,62 @@ elif st.session_state.current_page == "DeptPage":
                                 <span style="background-color: #F0FDF4; color: #10B981; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">STABLE</span>
                                 <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ระดับน้ำตาลในเลือด</div>
                             </div>
-                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 อยู่ในเกณฑ์ปกติ</div>
+                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 ไม่พบระเบียนที่เข้าเงื่อนไขแจ้งเตือนนี้</div>
                         </div>
                     ''', unsafe_allow_html=True)
 
             with alert_cols[2]:
-                if critical_chol_count > 0:
-                    st.markdown(f'''
-                        <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
-                            <div>
-                                <span style="background-color: #FFFBEB; color: #F59E0B; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">ATTENTION</span>
-                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ไขมันในเลือดสูง</div>
+                if package_code == 'A':
+                    critical_chol_count = get_numeric_count(df_insights_target, 'ผลการตรวจระดับไขมันในเลือด (Cholesterol)', lambda x: x >= 200)
+                    if critical_chol_count > 0:
+                        st.markdown(f'''
+                            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <span style="background-color: #FFFBEB; color: #F59E0B; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">ATTENTION</span>
+                                    <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ไขมันรวมสูงกว่าเกณฑ์</div>
+                                </div>
+                                <div style="color: #4B5563; font-size: 0.78rem;">พบ Chol &ge; 200 รวม <b style="color:#F59E0B;">{critical_chol_count:,}</b> ระเบียน</div>
                             </div>
-                            <div style="color: #4B5563; font-size: 0.78rem;">พบ Chol &ge; 200 รวม <b style="color:#F59E0B;">{critical_chol_count}</b> ราย</div>
-                        </div>
-                    ''', unsafe_allow_html=True)
+                        ''', unsafe_allow_html=True)
+                    else:
+                        st.markdown('''
+                            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <span style="background-color: #F0FDF4; color: #10B981; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">OPTIMAL</span>
+                                    <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ระดับไขมันรวม</div>
+                                </div>
+                                <div style="color: #6B7280; font-size: 0.75rem;">🟢 ไม่พบระเบียนที่เข้าเงื่อนไขแจ้งเตือนนี้</div>
+                            </div>
+                        ''', unsafe_allow_html=True)
                 else:
-                    st.markdown('''
-                        <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
-                            <div>
-                                <span style="background-color: #F0FDF4; color: #10B981; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">OPTIMAL</span>
-                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ระดับไขมันรวม</div>
+                    ldl_col = 'ไขมันเลว LDL-C' if 'ไขมันเลว LDL-C' in df_insights_target.columns else 'LDL-C'
+                    tg_col = 'ไขมัน Triglyceride' if 'ไขมัน Triglyceride' in df_insights_target.columns else 'Triglyceride'
+                    hdl_col = 'ไขมันดี HDL-C' if 'ไขมันดี HDL-C' in df_insights_target.columns else 'HDL-C'
+                    c_ldl = get_numeric_count(df_insights_target, ldl_col, lambda x: x >= 130)
+                    c_tg = get_numeric_count(df_insights_target, tg_col, lambda x: x >= 150)
+                    c_hdl = get_numeric_count(df_insights_target, hdl_col, lambda x: x <= 40)
+                    if c_ldl > 0 or c_tg > 0 or c_hdl > 0:
+                        st.markdown(f'''
+                            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <span style="background-color: #FFFBEB; color: #F59E0B; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">ATTENTION</span>
+                                    <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 4px;">ระดับไขมันในเลือด</div>
+                                </div>
+                                <div style="color: #4B5563; font-size: 0.72rem; line-height: 1.2;">
+                                    LDL&ge;130: <span style="color:#F59E0B; font-weight:700;">{c_ldl:,}</span> | TG&ge;150: <span style="color:#F59E0B; font-weight:700;">{c_tg:,}</span> | HDL&le;40: <span style="color:#F59E0B; font-weight:700;">{c_hdl:,}</span>
+                                </div>
                             </div>
-                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 ดัชนีเหมาะสม</div>
-                        </div>
-                    ''', unsafe_allow_html=True)
+                        ''', unsafe_allow_html=True)
+                    else:
+                        st.markdown('''
+                            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <span style="background-color: #F0FDF4; color: #10B981; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">OPTIMAL</span>
+                                    <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ระดับไขมันในเลือด</div>
+                                </div>
+                                <div style="color: #6B7280; font-size: 0.75rem;">🟢 ไม่พบระเบียนที่เข้าเงื่อนไขแจ้งเตือนนี้</div>
+                            </div>
+                        ''', unsafe_allow_html=True)
 
             with alert_cols[3]:
                 if critical_bmi_count > 0 or critical_alt_count > 0:
@@ -2728,10 +2955,10 @@ elif st.session_state.current_page == "DeptPage":
                         <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <span style="background-color: #FFFBEB; color: #F59E0B; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">MONITORING</span>
-                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 4px;">อ้วน & ตับอักเสบ</div>
+                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 4px;">ดัชนีมวลกาย &amp; ค่าเอนไซม์ตับ</div>
                             </div>
                             <div style="color: #4B5563; font-size: 0.72rem; line-height: 1.2;">
-                                • BMI&ge;30: <span style="color:#F59E0B; font-weight:700;">{critical_bmi_count}</span> | ตับ: <span style="color:#F59E0B; font-weight:700;">{critical_alt_count}</span>
+                                BMI&ge;30: <span style="color:#F59E0B; font-weight:700;">{critical_bmi_count:,}</span> | ALT&gt;40: <span style="color:#F59E0B; font-weight:700;">{critical_alt_count:,}</span>
                             </div>
                         </div>
                     ''', unsafe_allow_html=True)
@@ -2740,9 +2967,9 @@ elif st.session_state.current_page == "DeptPage":
                         <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; min-height: 100px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <span style="background-color: #F0FDF4; color: #10B981; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase;">HEALTHY</span>
-                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ภาวะอ้วน & ตับ</div>
+                                <div style="color: #111827; font-weight: 700; font-size: 0.9rem; margin-top: 6px;">ดัชนีมวลกาย &amp; ค่าตับ</div>
                             </div>
-                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 ผลปกติสอดคล้อง</div>
+                            <div style="color: #6B7280; font-size: 0.75rem;">🟢 ไม่พบระเบียนที่เข้าเงื่อนไขแจ้งเตือนนี้</div>
                         </div>
                     ''', unsafe_allow_html=True)
 
@@ -2750,30 +2977,42 @@ elif st.session_state.current_page == "DeptPage":
 
             advice_col = 'คำแนะนำ ส่วนของแพทย์หลังได้รับผลแลป' if 'คำแนะนำ ส่วนของแพทย์หลังได้รับผลแลป' in df_insights_target.columns else ('คำแนะนำ ผลการตรวจระดับไขมันในเลือด' if 'คำแนะนำ ผลการตรวจระดับไขมันในเลือด' in df_insights_target.columns else None)
           
-            if advice_col:
+            if advice_col and not df_insights_target.empty:
                 valid_advices = df_insights_target[advice_col].dropna().astype(str).str.strip()
+                valid_advices = valid_advices[valid_advices != ""]
                 if not valid_advices.empty:
                     top_advice = valid_advices.mode()[0]
                     st.markdown(f'''
                         <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-left: 5px solid #4F46E5; border-radius: 14px; padding: 18px 22px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); margin-top: 15px;">
                             <h5 style="color: #111827; margin: 0 0 6px 0; font-size: 0.95rem; font-weight: 700;">Automated Medical Insight</h5>
                             <p style="color: #4B5563; margin: 0; font-size: 0.85rem; line-height: 1.5;">
-                                จากการประมวลผลฐานข้อมูลของหน่วยงาน <span style="color:#4F46E5; font-weight:600;">{display_dept_name}</span> ข้อแนะนำทางการแพทย์ส่วนใหญ่ระบุว่า:<br>
+                                จากการประมวลผลฐานข้อมูลของหน่วยงาน <span style="color:#4F46E5; font-weight:600;">{display_dept_name}</span> ข้อแนะนำทางการแพทย์ที่พบบ่อยที่สุดระบุว่า:<br>
                                 <span style="color: #111827; font-weight: 600; font-size: 0.88rem; display: block; margin-top: 4px; padding-left: 10px; border-left: 2px dashed #E5E7EB;">"{top_advice}"</span>
                             </p>
                         </div>
                     ''', unsafe_allow_html=True)
+                else:
+                    st.info(f"ไม่มีข้อมูลคำแนะนำทางการแพทย์สำหรับหน่วยงาน {display_dept_name}")
+            else:
+                st.info(f"ไม่มีข้อมูลคำแนะนำทางการแพทย์สำหรับหน่วยงาน {display_dept_name}")
 
             st.markdown("<br>", unsafe_allow_html=True)
             footer_col1, footer_col2 = st.columns([3, 1])
             with footer_col1:
-                st.markdown(f"<p style='color: #6B7280; font-size: 0.82rem; margin-top: 10px; font-weight: 400;'>หากต้องการตรวจสอบโครงสร้างข้อมูลและผลแล็บอย่างละเอียดรายบุคคลของหน่วยงาน {display_dept_name} สามารถคลิกดาวน์โหลดรายงานภายนอกได้ที่ปุ่มทางขวามือ</p>", unsafe_allow_html=True)
+                st.markdown(
+                    f"<p style='color: #6B7280; font-size: 0.82rem; margin-top: 10px; font-weight: 400;'>"
+                    f"หากต้องการตรวจสอบโครงสร้างข้อมูลและผลแล็บของหน่วยงาน {display_dept_name} สามารถคลิกดาวน์โหลดรายงานได้ที่ปุ่มทางขวามือ "
+                    f"(หมายเหตุ: แดชบอร์ดนี้เป็นเครื่องมือสนับสนุนการเฝ้าระวังและวางแผนส่งเสริมสุขภาพ ไม่ใช่เครื่องมือวินิจฉัยโรค)"
+                    f"</p>",
+                    unsafe_allow_html=True
+                )
             with footer_col2:
-                csv_data = df_pkg_d.to_csv(index=False).encode('utf-8')
+                csv_data = df_insights_target.to_csv(index=False).encode('utf-8-sig')
+                safe_dept_name = str(display_dept_name).replace("/", "_").replace("\\", "_")
                 st.download_button(
                     label="Export to CSV Report",
                     data=csv_data,
-                    file_name=f"Health_Report_{display_dept_name}_{package_code}.csv",
+                    file_name=f"Health_Report_{safe_dept_name}_{package_code}.csv",
                     mime="text/csv",
                     use_container_width=True
                 )
